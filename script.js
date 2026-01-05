@@ -193,7 +193,8 @@ const moveRules = {
     'King': (dx, dy) => dx <= 1 && dy <= 1,
     'Knight': (dx, dy) => (dx === 1 && dy === 2) || (dx === 2 && dy === 1),
     'Rook': (dx, dy) => dx === 0 || dy === 0,
-    'Bishop': (dx, dy) => dx === dy
+    'Bishop': (dx, dy) => dx === dy,
+    'Queen': (dx, dy) => dx === 0 || dy === 0 || dx === dy
 };
 
 function canMove(newX, newY) {
