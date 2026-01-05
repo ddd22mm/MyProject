@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Prototype</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="status">남은 턴: <span id="turn-count">0</span> / 최소 턴: <span id="min-turn">?</span></div>
+        <div id="board"></div>
+        <div id="inventory">
+            <div class="slot" id="slot-1" data-key="1">1</div>
+            <div class="slot" id="slot-2" data-key="2">2</div>
+            <div class="slot" id="slot-3" data-key="3">3</div>
+        </div>
+        <p>0번: 변신 해제 | 클릭: 이동</p>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
