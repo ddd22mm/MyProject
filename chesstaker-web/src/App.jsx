@@ -187,7 +187,7 @@ function App() {
     <div className="game-container">
       {/* 1. 왼쪽 상단 고정 표지 */}
       <header className="game-header">
-        <h1>Chesstaker</h1>
+        <h1>MyPo</h1>
       </header>
 
       <div className="game-layout">
