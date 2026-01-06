@@ -3,13 +3,6 @@ import Board from './components/Board';
 import Inventory from './components/Inventory';
 import './App.css';
 
-const INITIAL_PLAYER_POS = { x: 0, y: 7 };
-const INITIAL_ENEMIES = [
-  { type: 'Knight', x: 4, y: 4 },
-  { type: 'Rook', x: 2, y: 2 }
-];
-const INITIAL_ENEMY_KING = { x: 7, y: 0 };
-
 const STAGE_DATA = {
   1: { turns: 10, enemies: [{ type: 'Knight', x: 4, y: 4 }, { type: 'Rook', x: 2, y: 2 }], enemyKing: { x: 7, y: 0 } },
   2: { turns: 15, enemies: [{ type: 'Rook', x: 2, y: 2 }, { type: 'Knight', x: 5, y: 5 }], enemyKing: { x: 7, y: 0 } },
