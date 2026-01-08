@@ -1,37 +1,34 @@
 import React from 'react';
+import '../styles/Inventory.css'; // CSS 파일 임포트 확인!
 
 function Inventory({ inventory, usingItemIdx, onTransform, onReset }) {
   return (
-    <div className="inventory">
-      {[0, 1, 2].map(i => {
-        const itemType = inventory[i];
-        const isActive = usingItemIdx === i;
-
-        return (
-          <div 
-            key={i} 
-            className={`slot ${itemType ? 'has-item' : ''} ${isActive ? 'active' : ''}`}
-            onClick={() => {
-              if (itemType) onTransform(itemType, i);
-            }}
-          >
-            {itemType ? (
-              <img src={`/assets/W_${itemType}.png`} alt={itemType} className="item-img" />
-            ) : (
-              <span className="slot-num">{i + 1}</span>
-            )}
-          </div>
-        );
-      })}
-      
-      {/* 변신 취소 버튼: 변신 중일 때만 더 잘 보이게 스타일링 가능 */}
-      <button 
-        onClick={onReset} 
-        className={`reset-btn ${usingItemIdx !== null ? 'can-cancel' : ''}`}
-      >
+    <aside className="right-panel">
+      <h2 className="panel-title">INVENTORY</h2>
+      <div className="inventory-grid">
+        {[0, 1, 2].map((i) => {
+          const item = inventory[i];
+          return (
+            <div 
+              key={i} 
+              // 클래스명이 CSS와 정확히 일치해야 박스가 그려집니다.
+              className={`slot ${item ? 'has-item' : ''} ${usingItemIdx === i ? 'active' : ''}`}
+              onClick={() => item && onTransform(item, i)}
+            >
+              {/* 아이템이 없으면 숫자만, 있으면 이미지만 표시 */}
+              {!item ? (
+                <span className="slot-num">{i + 1}</span>
+              ) : (
+                <img src={`/assets/W_${item}.png`} className="item-img" alt={item} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <button className="reset-btn" onClick={onReset}>
         킹으로 복귀 (0)
       </button>
-    </div>
+    </aside>
   );
 }
 

@@ -1,0 +1,113 @@
+/* 전체 배경 및 초기화 */
+* { box-sizing: border-box; }
+
+body, html {
+  margin: 0;
+  padding: 0;
+  overflow: hidden; /* 스크롤 방지 */
+}
+
+.game-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #2c2b29;
+  min-height: 100vh;
+  width: 100vw;
+  color: #ffffff;
+  font-family: 'Segoe UI', Roboto, sans-serif;
+}
+
+/* 메인 게임 레이아웃 */
+.game-layout {
+  display: flex;
+  flex-direction: row;
+  align-items: center; /* 세로 중앙 */
+  justify-content: center; /* 가로 중앙 */
+  gap: 50px; /* 패널 사이 간격 */
+  width: 95%;
+  max-width: 1400px;
+  position: relative;
+}
+
+/* 왼쪽 패널 고정 */
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: 180px; /* 너비 고정 */
+  flex-shrink: 0; /* 보드가 커져도 줄어들지 않음 */
+}
+
+/* 오른쪽 패널 고정 */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 180px; /* 너비 고정 */
+  flex-shrink: 0;
+}
+
+/* 목록으로 버튼 위치 조정 */
+.back-to-menu-btn {
+  position: absolute;
+  top: -60px; /* 레이아웃 상단 밖으로 배치 */
+  right: 0;
+  padding: 8px 16px;
+  background-color: #4a4744;
+  color: #ebecd0;
+  border: 1px solid #555;
+  border-radius: 4px;
+  cursor: pointer;
+  z-index: 100;
+}
+
+/* 정보 박스 공통 디자인 */
+.info-box {
+  background-color: #3d3a37;
+  padding: 15px; /* 사진에 맞춰 약간 줄임 */
+  border-radius: 10px;
+  text-align: center;
+  border-left: 5px solid #4a4744;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  min-width: 140px;
+}
+
+.info-box.highlight {
+  border-left-color: #f1c40f; /* USED 박스 강조 */
+}
+.info-box .label {
+  font-size: 0.8rem;
+  color: #95b376;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+.info-box .value {
+  font-size: 2.2rem;
+  font-weight: bold;
+  margin: 0;
+  font-family: 'Courier New', monospace;
+}
+
+/* 색상 수동 지정 (App.jsx에서 style로 줄 수도 있음) */
+.value.goal { color: #f1c40f; }
+.value.limit { color: #e74c3c; }
+.value.used { color: #ffffff; }
+
+/* 리셋 버튼 */
+.full-reset-btn {
+  padding: 12px;
+  background-color: #4a4744;
+  color: #ebecd0;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #2a2826;
+}
+
+.full-reset-btn:hover {
+  background-color: #555;
+  transform: translateY(1px);
+}

@@ -1,0 +1,68 @@
+/* 가운데 패널 레이아웃 */
+.center-panel {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 2; /* 중앙 보드가 공간을 더 차지하도록 */
+  min-width: 300px;
+}
+
+.board-wrapper {
+  padding: 10px;
+  background-color: #312e2b;
+  border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+#board {
+  display: grid;
+  /* Grid 가로/세로는 Board.jsx에서 인라인 스타일로 제어 */
+  border: 4px solid #312e2b;
+  gap: 0;
+  background-color: #312e2b;
+}
+
+.cell {
+  position: relative; /* 중요: 기물의 absolute 배치의 기준점 */
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1; /* 정사각형 유지 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* 기물 이미지 설정 (겹침 방지) */
+.piece {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  position: absolute; /* 칸 중앙에 겹쳐서 배치 */
+  pointer-events: none;
+  filter: drop-shadow(0 4px 4px rgba(0,0,0,0.4));
+  z-index: 5;
+}
+
+.piece.player {
+  z-index: 10; /* 플레이어가 적 위에 보이도록 */
+}
+
+/* 색상 설정 */
+.light { background-color: #ebecd0; }
+.dark { background-color: #779556; }
+
+/* 이동 힌트 및 포획 */
+.cell.highlight::after {
+  content: "";
+  position: absolute;
+  width: 25%;
+  height: 25%;
+  background-color: rgba(0, 0, 0, 0.15);
+  border-radius: 50%;
+  z-index: 2;
+}
+
+.cell.can-capture {
+  background-color: rgba(231, 76, 60, 0.5) !important;
+}
