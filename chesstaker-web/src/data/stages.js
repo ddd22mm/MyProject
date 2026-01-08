@@ -1,33 +1,34 @@
 // src/data/stages.js
 export const STAGE_DATA = {
   1: {
-    turns: 10,
     playerStart: { x: 0, y: 7 },
     enemies: [
       { type: 'Knight', x: 4, y: 4 },
       { type: 'Rook', x: 2, y: 2 }
     ],
-    enemyKing: { x: 7, y: 0 }
+    enemyKing: { x: 7, y: 0 },
+    margin: 3, // 최소 턴수 + 3턴까지 허용
+    bfsSearchLimit: 15
   },
   2: {
-    turns: 15,
     playerStart: { x: 0, y: 7 },
     enemies: [
       { type: 'Rook', x: 2, y: 2 },
-      { type: 'Bishop', x: 5, y: 5 },
-      { type: 'Knight', x: 1, y: 1 }
+      { type: 'Bishop', x: 5, y: 5 }
     ],
-    enemyKing: { x: 7, y: 0 }
+    enemyKing: { x: 7, y: 0 },
+    margin: 1, // ★ 이 스테이지는 매우 엄격함! 최소 턴수 + 1턴만 허용
+    bfsSearchLimit: 20
   },
   3: {
-    turns: 20,
     playerStart: { x: 3, y: 7 },
     enemies: [
       { type: 'Queen', x: 3, y: 3 },
       { type: 'Bishop', x: 0, y: 0 },
-      { type: 'Bishop', x: 7, y: 7 }
+      { type: 'Rook', x: 4, y: 7 }
     ],
-    enemyKing: { x: 4, y: 0 }
-  },
-  // 새로운 스테이지를 여기 아래에 계속 추가하면 됩니다!
+    enemyKing: { x: 4, y: 0 },
+    margin: 5, // ★ 보너스 스테이지 느낌으로 넉넉하게 5턴 허용
+    bfsSearchLimit: 25
+  }
 };
