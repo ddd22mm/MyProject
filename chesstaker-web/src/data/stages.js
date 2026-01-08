@@ -1,26 +1,26 @@
 // src/data/stages.js
 export const STAGE_DATA = {
   1: {
-    playerStart: { x: 0, y: 7 },
-    enemies: [
-      { type: 'Knight', x: 4, y: 4 },
-      { type: 'Rook', x: 2, y: 2 }
-    ],
-    enemyKing: { x: 7, y: 0 },
-    margin: 3, // 최소 턴수 + 3턴까지 허용
+    width: 5,  // 5x5 보드
+    height: 5,
+    playerStart: { x: 0, y: 4 },
+    enemies: [{ type: 'Knight', x: 2, y: 2 }],
+    enemyKing: { x: 4, y: 0 },
+    margin: 2,
     bfsSearchLimit: 15
   },
   2: {
-    playerStart: { x: 0, y: 7 },
-    enemies: [
-      { type: 'Rook', x: 2, y: 2 },
-      { type: 'Bishop', x: 5, y: 5 }
-    ],
+    width: 8,  // 기존 8x8 보드
+    height: 6, // 8x6 가로로 긴 보드
+    playerStart: { x: 0, y: 5 },
+    enemies: [/* ... */],
     enemyKing: { x: 7, y: 0 },
-    margin: 1, // ★ 이 스테이지는 매우 엄격함! 최소 턴수 + 1턴만 허용
+    margin: 3,
     bfsSearchLimit: 20
   },
   3: {
+    width: 8,
+    height: 8,
     playerStart: { x: 3, y: 7 },
     enemies: [
       { type: 'Queen', x: 3, y: 3 },

@@ -9,6 +9,11 @@ import { findMinTurns } from './utils/bfs';
 
 function App() {
   const getStageData = (num) => STAGE_DATA[num] || STAGE_DATA[1];
+  
+    const [boardSize, setBoardSize] = useState({ 
+    w: getStageData(1).width || 8, 
+    h: getStageData(1).height || 8 
+  });
 
   // --- 1. 상태 관리 ---
   const [stage, setStage] = useState(1);
@@ -36,6 +41,7 @@ function App() {
     setEnemyKing(data.enemyKing);
     setMinTurns("계산중...");
     setMaxTurn(null);
+    setBoardSize({ w: data.width || 8, h: data.height || 8 });
 
     // BFS 비동기 실행
     setTimeout(() => {
@@ -43,7 +49,8 @@ function App() {
         data.playerStart || { x: 0, y: 7 }, 
         data.enemyKing, 
         data.enemies, 
-        data.bfsSearchLimit || 25
+        data.bfsSearchLimit || 25,
+        { w: data.width || 8, h: data.height || 8 }
       );
       
       const isPossible = best !== Infinity;
@@ -144,7 +151,7 @@ function App() {
 
   return (
     <div className="game-container">
-      <header className="game-header"><h1>CHESS TAKER</h1></header>
+      <header className="game-header"><h1>MyProject</h1></header>
       <div className="game-layout">
         <aside className="left-panel">
           <div className="info-box"><p className="label">STAGE</p><p className="value">{stage}</p></div>
@@ -155,7 +162,15 @@ function App() {
         </aside>
 
         <main className="center-panel">
-          <Board playerPos={playerPos} playerType={playerType} enemies={enemies} enemyKing={enemyKing} canMove={canMove} movePlayer={movePlayer} />
+          <Board 
+          boardSize={boardSize} 
+          playerPos={playerPos} 
+          playerType={playerType} 
+          enemies={enemies} 
+          enemyKing={enemyKing} 
+          canMove={canMove} 
+          movePlayer={movePlayer} 
+          />
         </main>
 
         <aside className="right-panel">
