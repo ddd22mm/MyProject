@@ -30,6 +30,30 @@ body, html {
   position: relative;
 }
 
+/* 스테이지 제목 및 레벨 스타일 */
+.stage-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.stage-level {
+  color: #f1c40f;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+  font-size: 1.7rem;
+  letter-spacing: 1px;
+}
+
+.stage-title {
+  margin: 0;
+  font-size: 1.8rem;
+  color: #ebecd0;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+}
+
+
 /* 왼쪽 패널 고정 */
 .left-panel {
   display: flex;
@@ -37,6 +61,15 @@ body, html {
   gap: 15px;
   width: 180px; /* 너비 고정 */
   flex-shrink: 0; /* 보드가 커져도 줄어들지 않음 */
+}
+
+.center-panel {
+  display: flex;
+  flex-direction: column; /* 제목과 보드를 세로로 배치 */
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  gap: 20px;
 }
 
 /* 오른쪽 패널 고정 */

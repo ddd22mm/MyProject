@@ -4,6 +4,7 @@ import Board from './components/Board';
 import Inventory from './components/Inventory';
 import { useChessGame } from './hooks/useChessGame';
 import { getEnemyAttackSquares, checkBaseMove, isPathBlocked } from './utils/chessLogic';
+import { STAGE_DATA } from './data/stages';
 import './styles/App.css'; 
 import './styles/MainMenu.css'; 
 import './styles/Board.css';
@@ -29,16 +30,24 @@ function App() {
 
   // 이동 처리 함수
   const handleMove = (x, y) => {
-    const result = actions.movePlayer(x, y); // 이제 인자 두 개만 넘기면 됨
-    if (result === "WIN") {
-      setTimeout(() => {
-        alert("STAGE CLEAR!");
-        setGameState('MENU');
-      }, 100);
-    } else if (result === "LOSE") {
-      actions.loadStage(state.stage);
-    }
-  };
+  const result = actions.movePlayer(x, y);
+
+  if (result.status === "WIN") {
+    const nextStage = result.currentStage + 1;
+    setTimeout(() => {
+      if (STAGE_DATA[nextStage]) {
+        alert(`Stage 클리어! 다음 단계로 이동합니다.`);
+        actions.loadStage(nextStage);
+      } else {
+        alert("축하합니다! 모든 스테이지를 클리어하셨습니다.");
+        setGameState('MENU'); // 마지막 스테이지면 메뉴로
+      }
+    }, 150);
+  } else if (result.status === "LOSE") {
+    alert("턴을 모두 소모했습니다!");
+    actions.loadStage(state.stage);
+  }
+};
   // 1. 단축키 로직 수정 (아이템 사용이 안 되던 주범)
   useEffect(() => {
     if (gameState !== 'PLAYING') return;
@@ -80,6 +89,8 @@ function App() {
           </aside>
 
           <main className="center-panel">
+            <h2 className="stage-title">{STAGE_DATA[state.stage]?.title}</h2> 
+            <span className="stage-level">Lv.{STAGE_DATA[state.stage]?.difficulty}</span>
             <Board {...state} canMove={canMove} movePlayer={handleMove} />
           </main>
 

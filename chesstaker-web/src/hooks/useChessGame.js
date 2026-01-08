@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import { STAGE_DATA } from '../data/stages';
-// 이 함수들을 내부에서 직접 사용합니다.
 import { checkBaseMove, isPathBlocked, getEnemyAttackSquares } from '../utils/chessLogic';
 import { findMinTurns } from '../utils/bfs';
 
@@ -17,65 +16,7 @@ export function useChessGame() {
   const [minTurns, setMinTurns] = useState("계산중...");
   const [boardSize, setBoardSize] = useState({ w: 8, h: 8 });
 
-  // 1. 훅 내부로 canMove 로직 완전히 이동
-  const canMove = useCallback((tx, ty) => {
-    const dx = tx - playerPos.x;
-    const dy = ty - playerPos.y;
-
-    // 여기서 import한 함수들을 사용합니다! (에러 해결)
-    if (!checkBaseMove(playerType, dx, dy)) return false;
-    if (isPathBlocked(playerPos.x, playerPos.y, tx, ty, playerType, enemies, enemyKing)) return false;
-
-    const isOccupied = enemies.some(e => e.x === tx && e.y === ty) || (enemyKing?.x === tx && enemyKing?.y === ty);
-    if (!isOccupied) {
-      const danger = getEnemyAttackSquares(enemies, playerPos, enemyKing, boardSize);
-      if (danger.has(`${tx},${ty}`)) return false;
-    }
-    return true;
-  }, [playerPos, playerType, enemies, enemyKing, boardSize]);
-
-  // 2. movePlayer 수정 (외부에서 canMove를 받을 필요 없음)
-  const movePlayer = useCallback((x, y) => {
-    if (canMove(x, y)) {
-      if (turn <= 0) {
-        alert("턴 종료!");
-        // loadStage(stage); // 리셋 로직은 App에서 결정하게 하거나 여기서 호출
-        return "LOSE";
-      }
-      
-      const nextTurn = turn - 1;
-      
-      // 아이템 사용 중이었다면 소모
-      if (usingItemIdx !== null) {
-        const nextInv = [...inventory];
-        nextInv.splice(usingItemIdx, 1);
-        setInventory(nextInv);
-        setUsingItemIdx(null);
-        setPlayerType('King');
-      }
-
-      setPlayerPos({ x, y });
-      setTurn(nextTurn);
-
-      // 적 포획 로직
-      const eIdx = enemies.findIndex(e => e.x === x && e.y === y);
-      if (eIdx !== -1) {
-        const capturedType = enemies[eIdx].type;
-        if (inventory.length < 3) {
-          setInventory(prev => [...prev, capturedType]);
-        }
-        setEnemies(prev => prev.filter((_, i) => i !== eIdx));
-      }
-
-      // 승리 조건
-      if (enemyKing && x === enemyKing.x && y === enemyKing.y) {
-        return "WIN";
-      }
-    }
-    return "MOVE";
-  }, [canMove, turn, usingItemIdx, inventory, enemies, enemyKing]);
-
-  // 스테이지 로드 (기존과 동일)
+  // 1. 스테이지 로드 로직
   const loadStage = useCallback((stageNum) => {
     const data = STAGE_DATA[stageNum] || STAGE_DATA[1];
     setStage(stageNum);
@@ -87,9 +28,18 @@ export function useChessGame() {
     setEnemies(data.enemies);
     setEnemyKing(data.enemyKing);
     setMinTurns("계산중...");
+    setMaxTurn(null);
 
+    // 최단 거리 계산 (BFS)
     setTimeout(() => {
-      const best = findMinTurns(data.playerStart, data.enemyKing, data.enemies, data.bfsSearchLimit || 25, { w: data.width || 8, h: data.height || 8 });
+      const best = findMinTurns(
+        data.playerStart, 
+        data.enemyKing, 
+        data.enemies, 
+        data.bfsSearchLimit || 25,
+        { w: data.width || 8, h: data.height || 8 }
+      );
+      
       const isPossible = best !== Infinity;
       setMinTurns(isPossible ? best : "불가능");
       const margin = data.margin !== undefined ? data.margin : 3;
@@ -98,6 +48,64 @@ export function useChessGame() {
       setTurn(finalMax);
     }, 100);
   }, []);
+
+  // 2. 이동 가능 여부 판단
+  const canMove = useCallback((tx, ty) => {
+    const dx = tx - playerPos.x;
+    const dy = ty - playerPos.y;
+
+    if (!checkBaseMove(playerType, dx, dy)) return false;
+    if (isPathBlocked(playerPos.x, playerPos.y, tx, ty, playerType, enemies, enemyKing)) return false;
+
+    const isOccupied = enemies.some(e => e.x === tx && e.y === ty) || (enemyKing?.x === tx && enemyKing?.y === ty);
+    if (!isOccupied) {
+      const danger = getEnemyAttackSquares(enemies, playerPos, enemyKing, boardSize);
+      if (danger.has(`${tx},${ty}`)) return false;
+    }
+    return true;
+  }, [playerPos, playerType, enemies, enemyKing, boardSize]);
+
+  // 3. 플레이어 이동 및 승리 판정 (핵심 수정)
+  const movePlayer = useCallback((x, y) => {
+    if (!canMove(x, y)) return { status: "INVALID" };
+    if (turn <= 0) return { status: "LOSE" };
+
+    const nextTurn = turn - 1;
+    
+    // 아이템 사용 처리
+    if (usingItemIdx !== null) {
+      const nextInv = [...inventory];
+      nextInv.splice(usingItemIdx, 1);
+      setInventory(nextInv);
+      setUsingItemIdx(null);
+      setPlayerType('King');
+    }
+
+    setPlayerPos({ x, y });
+    setTurn(nextTurn);
+
+    // 적 포획 처리
+    const eIdx = enemies.findIndex(e => e.x === x && e.y === y);
+    if (eIdx !== -1) {
+      const capturedType = enemies[eIdx].type;
+      if (inventory.length < 3) {
+        setInventory(prev => [...prev, capturedType]);
+      }
+      setEnemies(prev => prev.filter((_, i) => i !== eIdx));
+    }
+
+    // ★ 승리 조건 체크 ★
+    if (enemyKing && x === enemyKing.x && y === enemyKing.y) {
+      // 로컬 스토리지에 클리어 기록 저장 (백준 리스트용)
+      const cleared = JSON.parse(localStorage.getItem('chess_cleared') || '[]');
+      if (!cleared.includes(stage)) {
+        localStorage.setItem('chess_cleared', JSON.stringify([...cleared, stage]));
+      }
+      return { status: "WIN", currentStage: stage };
+    }
+
+    return { status: "MOVE" };
+  }, [canMove, turn, usingItemIdx, inventory, enemies, enemyKing, stage]);
 
   const handleTransform = useCallback((t, i) => { setPlayerType(t); setUsingItemIdx(i); }, []);
   const handleReset = useCallback(() => { setPlayerType('King'); setUsingItemIdx(null); }, []);

@@ -1,34 +1,35 @@
-// src/data/stages.js
 export const STAGE_DATA = {
   1: {
-    width: 5,  // 5x5 보드
+    title: "나이트의 공격 범위",
+    difficulty: 1, // 1~20 사이 숫자
+    width: 5,
     height: 5,
     playerStart: { x: 0, y: 4 },
-    enemies: [{ type: 'Knight', x: 2, y: 2 }],
+    enemies: [{ type: 'Knight', x: 3, y: 3 }],
     enemyKing: { x: 4, y: 0 },
-    margin: 2,
-    bfsSearchLimit: 15
+    margin: 2
   },
   2: {
-    width: 8,  // 기존 8x8 보드
-    height: 6, // 8x6 가로로 긴 보드
+    title: "룩의 가로막기",
+    difficulty: 2,
+    width: 6,
+    height: 6,
     playerStart: { x: 0, y: 5 },
-    enemies: [/* ... */],
-    enemyKing: { x: 7, y: 0 },
-    margin: 3,
-    bfsSearchLimit: 20
+    enemies: [{ type: 'Rook', x: 2, y: 2 }],
+    enemyKing: { x: 5, y: 0 },
+    margin: 3
   },
   3: {
+    title: "중급: 그림자 밟기",
+    difficulty: 5,
     width: 8,
-    height: 8,
-    playerStart: { x: 3, y: 7 },
+    height: 6,
+    playerStart: { x: 0, y: 5 },
     enemies: [
-      { type: 'Queen', x: 3, y: 3 },
-      { type: 'Bishop', x: 0, y: 0 },
-      { type: 'Rook', x: 4, y: 7 }
+      { type: 'Knight', x: 4, y: 4 },
+      { type: 'Rook', x: 2, y: 1 }
     ],
-    enemyKing: { x: 4, y: 0 },
-    margin: 5, // ★ 보너스 스테이지 느낌으로 넉넉하게 5턴 허용
-    bfsSearchLimit: 25
+    enemyKing: { x: 7, y: 0 },
+    margin: 3
   }
 };
