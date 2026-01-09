@@ -1,15 +1,34 @@
-import React from 'react';
-import { STAGE_DATA } from '../data/stages';
+import React, { useState, useEffect } from 'react';
 import '../styles/MainMenu.css';
+import { supabase } from '../lib/supabase';
 
 function MainMenu({ onStartLevel }) {
-  // 클리어 기록 가져오기
-  const clearedStages = JSON.parse(localStorage.getItem('chess_cleared') || '[]');
+  const [stages, setStages] = useState([]); // 전체 스테이지 목록
+  const [clearedIds, setClearedIds] = useState([]); // 클리어한 스테이지 ID들
+
+  useEffect(() => {
+    async function fetchData() {
+      // 1. 전체 스테이지 목록 가져오기
+      const { data: stageData, error: stageError } = await supabase
+        .from('stages')
+        .select('id, title, difficulty')
+        .order('id', { ascending: true });
+
+      // 2. 클리어 기록 가져오기
+      const { data: clearData, error: clearError } = await supabase
+        .from('cleared_stages')
+        .select('stage_id');
+
+      if (!stageError && stageData) setStages(stageData);
+      if (!clearError && clearData) setClearedIds(clearData.map(c => c.stage_id));
+    }
+    fetchData();
+  }, []);
 
   return (
     <div className="menu-wrapper">
       <header className="menu-header">
-        <h1>Myproject</h1>
+        <h1>MyProject</h1>
         <div className="menu-nav">문제 | 기록 | 설정</div>
       </header>
       
@@ -24,17 +43,15 @@ function MainMenu({ onStartLevel }) {
             </tr>
           </thead>
           <tbody>
-            {Object.keys(STAGE_DATA).map((num, idx) => {
-              const stageNum = Number(num);
-              const isCleared = clearedStages.includes(stageNum);
-              const stageInfo = STAGE_DATA[num];
+            {/* STAGE_DATA 대신 DB에서 가져온 stages 배열을 사용합니다 */}
+            {stages.map((stageInfo, idx) => {
+              const isCleared = clearedIds.includes(stageInfo.id);
 
               return (
-                <tr key={num} onClick={() => onStartLevel(stageNum)} className="boj-row">
+                <tr key={stageInfo.id} onClick={() => onStartLevel(stageInfo.id)} className="boj-row">
                   <td className="boj-id">{1000 + idx}</td>
                   <td className="boj-title">{stageInfo.title}</td>
                   <td className="boj-status">
-                    {/* 성공/미해결 표시 */}
                     {isCleared ? (
                       <span className="status-success">성공</span>
                     ) : (
@@ -42,7 +59,7 @@ function MainMenu({ onStartLevel }) {
                     )}
                   </td>
                   <td className="boj-difficulty">
-                    Lv.{stageInfo.difficulty || 1}
+                    Lv.{stageInfo.difficulty}
                   </td>
                 </tr>
               );

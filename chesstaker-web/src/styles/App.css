@@ -30,6 +30,26 @@ body, html {
   position: relative;
 }
 
+.site-logo {
+  position: absolute;
+  top: 30px;
+  left: 40px;
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: #779556; /* 체스판 녹색 */
+  cursor: pointer;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: all 0.2s ease;
+  z-index: 1000; /* 최상단 배치 */
+  user-select: none;
+}
+
+/* 로고가 추가되었으므로 레이아웃 여백 조정 (선택사항) */
+.game-layout {
+  margin-top: 60px;
+}
+
 /* 스테이지 제목 및 레벨 스타일 */
 .stage-header {
   text-align: center;
@@ -98,21 +118,21 @@ body, html {
 /* 정보 박스 공통 디자인 */
 .info-box {
   background-color: #3d3a37;
-  padding: 15px; /* 사진에 맞춰 약간 줄임 */
-  border-radius: 10px;
+  padding: 10px; /* 사진에 맞춰 약간 줄임 */
+  border-radius: 12px;
   text-align: center;
   border-left: 5px solid #4a4744;
   box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-  min-width: 140px;
+  min-width: 120px;
 }
 
 .info-box.highlight {
   border-left-color: #f1c40f; /* USED 박스 강조 */
 }
 .info-box .label {
-  font-size: 0.8rem;
+  font-size: 1.0rem;
   color: #95b376;
-  margin-bottom: 5px;
+  margin-bottom: 2px;
   font-weight: bold;
 }
 
