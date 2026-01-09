@@ -1,51 +1,86 @@
 import React from 'react';
-import Cell from './Cell';
+import '../styles/Board.css';
 
-function Board({ boardSize, playerPos, playerType, enemies, enemyKing, canMove, movePlayer }) {
-  const width = boardSize?.w || 8;
-  const height = boardSize?.h || 8;
+function Board({ 
+  boardSize, 
+  playerPos, 
+  playerType, 
+  enemies, 
+  enemyKings, 
+  canMove, 
+  movePlayer 
+}) {
+  if (!boardSize || !enemyKings) return <div className="loading">Loading Board...</div>;
 
-  const rows = Array.from({ length: height }, (_, i) => i);
-  const cols = Array.from({ length: width }, (_, i) => i);
+  const renderSquares = () => {
+    const squares = [];
+    for (let y = 0; y < boardSize.h; y++) {
+      for (let x = 0; x < boardSize.w; x++) {
+        const isClickable = canMove(x, y);
+        
+        // 해당 칸에 기물이 있는지 확인
+        const isPlayerHere = playerPos.x === x && playerPos.y === y;
+        const enemyHere = enemies.find(e => e.x === x && e.y === y);
+        const kingHere = enemyKings.find(k => k.x === x && k.y === y);
+        
+        // 이동 가능한 칸에 적이 있는지 확인 (can-capture 클래스용)
+        const hasEnemy = enemyHere || kingHere;
+
+        squares.push(
+          <div 
+            key={`${x}-${y}`} 
+            className={`cell ${(x + y) % 2 === 0 ? 'light' : 'dark'} 
+                       ${isClickable ? 'highlight' : ''} 
+                       ${isClickable && hasEnemy ? 'can-capture' : ''}`}
+            onClick={() => movePlayer(x, y)}
+          >
+            {/* 플레이어 렌더링 */}
+            {isPlayerHere && (
+              <img 
+                src={`/assets/W_${playerType}.png`} 
+                className="piece player" 
+                alt="player" 
+              />
+            )}
+
+            {/* 일반 적 렌더링 */}
+            {enemyHere && (
+              <img 
+                src={`/assets/B_${enemyHere.type}.png`} 
+                className="piece" 
+                alt="enemy" 
+              />
+            )}
+
+            {/* 적 왕 렌더링 */}
+            {kingHere && (
+              <img 
+                src="/assets/B_King.png" 
+                className="piece" 
+                alt="king" 
+              />
+            )}
+          </div>
+        );
+      }
+    }
+    return squares;
+  };
 
   return (
-    <div className="board-wrapper">
+    <div className="board-container">
       <div 
         id="board" 
-        style={{
-          gridTemplateColumns: `repeat(${width}, min(10vh, 80px))`,
-          gridTemplateRows: `repeat(${height}, min(10vh, 80px))`
+        className="board-wrapper" 
+        style={{ 
+          display: 'grid',
+          gridTemplateColumns: `repeat(${boardSize.w}, 1fr)`,
+          width: `${boardSize.w * 85}px`, 
+          // 높이는 비율에 맞게 자동 조절되거나 명시 가능
+          height: `${boardSize.h * 85}px` 
         }}
       >
-        {rows.map(y => 
-          cols.map(x => {
-            const isDark = (x + y) % 2 !== 0;
-            const isPlayer = playerPos.x === x && playerPos.y === y;
-            const enemy = enemies.find(e => e.x === x && e.y === y);
-            const isEnemyKing = enemyKing?.x === x && enemyKing?.y === y;
-            
-            const isHighlight = canMove(x, y);
-            const isCapture = isHighlight && (enemy || isEnemyKing);
-
-            return (
-              <div 
-                key={`${x}-${y}`} 
-                className={`cell ${isDark ? 'dark' : 'light'} ${isHighlight ? 'highlight' : ''} ${isCapture ? 'can-capture' : ''}`}
-                onClick={() => movePlayer(x, y)}
-              >
-                {enemy && (
-                  <img src={`/assets/B_${enemy.type}.png`} className="piece enemy" alt="" />
-                )}
-                {isEnemyKing && (
-                  <img src="/assets/B_King.png" className="piece enemy" alt="" />
-                )}
-                {isPlayer && (
-                  <img src={`/assets/W_${playerType}.png`} className="piece player" alt="" />
-                )}
-              </div>
-            );
-          })
-        )}
+        {renderSquares()}
       </div>
     </div>
   );

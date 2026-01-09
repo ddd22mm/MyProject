@@ -3,39 +3,20 @@ import MainMenu from './components/MainMenu';
 import Board from './components/Board';
 import Inventory from './components/Inventory';
 import { useChessGame } from './hooks/useChessGame';
-import { supabase } from './lib/supabase'; // DB 연결 추가
+import { supabase } from './lib/supabase';
 import './styles/App.css';
 import './styles/Board.css';
 
 function App() {
   const [gameState, setGameState] = useState('MENU');
-  const [currentStageInfo, setCurrentStageInfo] = useState(null); // 현재 스테이지 DB 정보 저장
   const { state, actions } = useChessGame();
-
-  // 스테이지 정보가 바뀔 때마다 DB에서 타이틀/난이도를 가져옴
-  useEffect(() => {
-    if (gameState === 'PLAYING') {
-      const fetchStageDetail = async () => {
-        const { data, error } = await supabase
-          .from('stages')
-          .select('title, difficulty')
-          .eq('id', state.stage)
-          .single();
-        
-        if (!error && data) {
-          setCurrentStageInfo(data);
-        }
-      };
-      fetchStageDetail();
-    }
-  }, [state.stage, gameState]);
 
   const handleMove = (x, y) => {
     const result = actions.movePlayer(x, y);
+    
     if (result.status === "WIN") {
       const nextStage = result.currentStage + 1;
       setTimeout(async () => {
-        // 다음 스테이지가 DB에 있는지 확인
         const { data } = await supabase
           .from('stages')
           .select('id')
@@ -56,7 +37,6 @@ function App() {
     }
   };
 
-  // 키보드 이벤트 리스너
   useEffect(() => {
     if (gameState !== 'PLAYING') return;
     const down = (e) => {
@@ -73,7 +53,6 @@ function App() {
 
   return (
     <div className="game-container">
-      {/* 왼쪽 상단 로고 클릭 시 메뉴로 이동 */}
       <div className="site-logo" onClick={() => setGameState('MENU')}>
         MyProject
       </div>
@@ -88,9 +67,10 @@ function App() {
             <div className="info-box" style={{ minWidth: '100px', padding: '10px' }}>
               <p className="label">Level</p>
               <p className="value" style={{ fontSize: '1.8rem' }}>
-                {currentStageInfo?.difficulty || '-'}
+                {state.stageInfo?.difficulty || '-'}
               </p>
             </div>
+            {/* 원래대로 GOAL / LIMIT / USED 구조 유지 */}
             <div className="info-box">
               <p className="label">GOAL</p>
               <p className="value" style={{color:'#f1c40f'}}>{state.minTurns}</p>
@@ -108,9 +88,17 @@ function App() {
 
           <main className="center-panel">
             <div className="stage-header">
-              <h2 className="stage-title">{currentStageInfo?.title || "Loading..."}</h2>
+              <h2 className="stage-title">{state.stageInfo?.title || "Loading..."}</h2>
             </div>
-            <Board {...state} canMove={actions.canMove} movePlayer={handleMove} />
+            <Board 
+              boardSize={state.boardSize}
+              playerPos={state.playerPos}
+              playerType={state.playerType}
+              enemies={state.enemies}
+              enemyKings={state.enemyKings} 
+              canMove={actions.canMove}
+              movePlayer={handleMove}
+            />
           </main>
 
           <aside className="right-panel">
