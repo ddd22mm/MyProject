@@ -4,118 +4,120 @@ import { checkBaseMove, isPathBlocked, getEnemyAttackSquares } from '../utils/ch
 import { findMinTurns } from '../utils/bfs';
 
 export function useChessGame() {
-  const [stage, setStage] = useState(1);
-  const [turn, setTurn] = useState(0);
-  const [maxTurn, setMaxTurn] = useState(null);
-  const [playerPos, setPlayerPos] = useState({ x: 0, y: 7 });
-  const [playerType, setPlayerType] = useState('King');
-  const [inventory, setInventory] = useState([]);
-  const [usingItemIdx, setUsingItemIdx] = useState(null);
-  const [enemies, setEnemies] = useState([]); // 일반 적들 (배열)
-  const [enemyKings, setEnemyKings] = useState([]); // 적 왕들 (배열)
-  const [minTurns, setMinTurns] = useState("계산중...");
-  const [boardSize, setBoardSize] = useState({ w: 8, h: 8 });
-  const [stageInfo, setStageInfo] = useState({ title: '', difficulty: 0 });
+  const [state, setState] = useState({
+    stage: 1,
+    turn: 0,
+    maxTurn: 0,
+    playerPos: { x: 0, y: 0 },
+    playerType: 'King',
+    inventory: [],
+    usingItemIdx: null, // 인벤토리 선택 상태
+    enemies: [],
+    enemyKings: [],
+    neutrals: [],
+    boardSize: { w: 8, h: 8 },
+    stageInfo: null,
+    minTurns: "계산중..."
+  });
 
   const loadStage = useCallback(async (stageNum) => {
     const { data, error } = await supabase.from('stages').select('*').eq('id', stageNum).single();
     if (error || !data) return;
-
     const { config, title, difficulty } = data;
-    
-    // 데이터 보정: 단일 객체로 들어올 경우를 대비해 배열로 변환
+
     const kings = Array.isArray(config.enemyKing) ? config.enemyKing : [config.enemyKing];
-    const normalEnemies = Array.isArray(config.enemies) ? config.enemies : [];
+    const enemies = config.enemies || [];
+    const neutrals = config.neutrals || [];
 
-    setStage(stageNum);
-    setStageInfo({ title, difficulty });
-    setBoardSize({ w: config.width || 8, h: config.height || 8 });
-    setPlayerPos(config.playerStart);
-    setPlayerType('King');
-    setInventory([]);
-    setUsingItemIdx(null);
-    setEnemies(normalEnemies);
-    setEnemyKings(kings);
+    setState(prev => ({
+      ...prev,
+      stage: stageNum,
+      stageInfo: { title, difficulty },
+      boardSize: { w: config.width, h: config.height },
+      playerPos: config.playerStart,
+      enemies,
+      enemyKings: kings,
+      neutrals,
+      playerType: 'King',
+      inventory: [],
+      usingItemIdx: null, // 초기화 필수
+      turn: 0,
+      maxTurn: 0
+    }));
 
-    // BFS 계산 (모든 왕을 잡는 최단거리 계산은 복잡하므로 첫 번째 왕 기준 혹은 단순화)
     setTimeout(() => {
-      const best = findMinTurns(config.playerStart, kings[0], normalEnemies, 25, { w: config.width, h: config.height });
-      const isPossible = best !== Infinity;
-      setMinTurns(isPossible ? best : "불가능");
-      const margin = config.margin ?? 3;
-      const finalMax = isPossible ? best + margin : 15;
-      setMaxTurn(finalMax);
-      setTurn(finalMax);
+      const best = findMinTurns(config.playerStart, kings[0], enemies, 25, 
+                   { w: config.width, h: config.height }, neutrals);
+      const finalMax = best !== Infinity ? best + (config.margin || 3) : 15;
+      setState(prev => ({ ...prev, minTurns: best, turn: finalMax, maxTurn: finalMax }));
     }, 100);
   }, []);
 
+  // 인벤토리 변신 기능 (이게 빠졌거나 setState 연동이 안 됐을 겁니다)
+  const handleTransform = useCallback((type, idx) => {
+    setState(prev => ({ ...prev, playerType: type, usingItemIdx: idx }));
+  }, []);
+
+  const handleReset = useCallback(() => {
+    setState(prev => ({ ...prev, playerType: 'King', usingItemIdx: null }));
+  }, []);
+
   const canMove = useCallback((tx, ty) => {
+    const { playerPos, playerType, enemies, enemyKings, neutrals, boardSize } = state;
     const dx = tx - playerPos.x;
     const dy = ty - playerPos.y;
     if (!checkBaseMove(playerType, dx, dy)) return false;
-    
-    // 경로 차단 확인 (모든 적 기물 포함)
-    const allBlockers = [...enemies, ...enemyKings];
-    if (isPathBlocked(playerPos.x, playerPos.y, tx, ty, playerType, allBlockers)) return false;
 
-    // 공격 범위 확인 (위험 지역)
-    const danger = getEnemyAttackSquares(enemies, playerPos, enemyKings, boardSize);
+    const allBlockers = [...enemies, ...enemyKings, ...neutrals];
+    if (isPathBlocked(playerPos.x, playerPos.y, tx, ty, playerType, allBlockers)) return false;
+    
+    if (neutrals.some(n => n.x === tx && n.y === ty)) return false;
+
+    const danger = getEnemyAttackSquares(enemies, playerPos, enemyKings, boardSize, neutrals);
     if (danger.has(`${tx},${ty}`)) {
-        // 단, 적을 잡으러 가는 이동인 경우는 허용할지 여부 결정 (체스 규칙상 왕은 공격받는 곳으로 못 가지만 게임적 허용)
-        const isCapturing = allBlockers.some(e => e.x === tx && e.y === ty);
-        if (!isCapturing) return false;
+      if (![...enemies, ...enemyKings].some(e => e.x === tx && e.y === ty)) return false;
     }
     return true;
-  }, [playerPos, playerType, enemies, enemyKings, boardSize]);
+  }, [state]);
 
   const movePlayer = useCallback((x, y) => {
     if (!canMove(x, y)) return { status: "INVALID" };
+    const { turn, enemies, enemyKings, inventory, stage, usingItemIdx } = state;
     if (turn <= 0) return { status: "LOSE" };
 
-    const nextTurn = turn - 1;
-    setTurn(nextTurn);
-    setPlayerPos({ x, y });
-
-    // 변신 해제 로직
-    if (usingItemIdx !== null) {
-      const nextInv = [...inventory];
-      nextInv.splice(usingItemIdx, 1);
-      setInventory(nextInv);
-      setUsingItemIdx(null);
-      setPlayerType('King');
-    }
-
-    // 1. 일반 적 처치 및 아이템 획득
-    const enemyIdx = enemies.findIndex(e => e.x === x && e.y === y);
-    if (enemyIdx !== -1) {
-      if (inventory.length < 3) {
-        setInventory(prev => [...prev, enemies[enemyIdx].type]);
-      }
-      setEnemies(prev => prev.filter((_, i) => i !== enemyIdx));
-    }
-
-    // 2. 적 왕 처치 확인
     const nextKings = enemyKings.filter(k => !(k.x === x && k.y === y));
-    setEnemyKings(nextKings);
+    const capturedEnemy = enemies.find(e => e.x === x && e.y === y);
+    const nextEnemies = enemies.filter(e => !(e.x === x && e.y === y));
+    
+    // 아이템 획득 로직
+    const nextInv = capturedEnemy && inventory.length < 3 ? [...inventory, capturedEnemy.type] : inventory;
 
-    // 3. 승리 조건: 모든 왕 제거
+    // 변신 상태에서 이동했다면 소모 및 초기화
+    let finalInv = nextInv;
+    if (usingItemIdx !== null) {
+      finalInv = nextInv.filter((_, i) => i !== usingItemIdx);
+    }
+
+    setState(prev => ({
+      ...prev,
+      playerPos: { x, y },
+      turn: turn - 1,
+      enemies: nextEnemies,
+      enemyKings: nextKings,
+      inventory: finalInv,
+      playerType: 'King', // 이동 후 킹으로 복구
+      usingItemIdx: null
+    }));
+
     if (nextKings.length === 0) {
-      const saveClear = async () => {
-        await supabase.from('cleared_stages').upsert({ stage_id: stage, user_id: 'guest' });
-      };
-      saveClear();
+      supabase.from('cleared_stages').upsert({ stage_id: stage, user_id: 'guest' });
       return { status: "WIN", currentStage: stage };
     }
-
-    if (nextTurn <= 0) return { status: "LOSE" };
     return { status: "MOVE" };
-  }, [canMove, turn, inventory, usingItemIdx, enemies, enemyKings, stage]);
+  }, [canMove, state]);
 
-  const handleTransform = (t, i) => { setPlayerType(t); setUsingItemIdx(i); };
-  const handleReset = () => { setPlayerType('King'); setUsingItemIdx(null); };
-
-  return {
-    state: { stage, turn, maxTurn, playerPos, playerType, inventory, usingItemIdx, enemies, enemyKings, minTurns, boardSize, stageInfo },
-    actions: { loadStage, movePlayer, canMove, handleTransform, handleReset }
+  return { 
+    state, 
+    actions: { loadStage, movePlayer, canMove, handleTransform, handleReset } 
   };
 }

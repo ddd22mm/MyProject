@@ -1,63 +1,67 @@
-// src/utils/chessLogic.js
+/**
+ * 기물별 기본 이동 범위 체크
+ */
+export function checkBaseMove(type, dx, dy) {
+  const adx = Math.abs(dx);
+  const ady = Math.abs(dy);
 
-export const checkBaseMove = (type, dx, dy) => {
-  const absX = Math.abs(dx);
-  const absY = Math.abs(dy);
   switch (type) {
-    case 'King': return absX <= 1 && absY <= 1 && (absX !== 0 || absY !== 0);
-    case 'Knight': return (absX === 1 && absY === 2) || (absX === 2 && absY === 1);
-    case 'Rook': return (absX === 0 || absY === 0) && (absX !== 0 || absY !== 0);
-    case 'Bishop': return absX === absY && absX !== 0;
-    case 'Queen': return (absX === absY || absX === 0 || absY === 0) && (absX !== 0 || absY !== 0);
+    case 'King': return adx <= 1 && ady <= 1;
+    case 'Queen': return adx === ady || dx === 0 || dy === 0;
+    case 'Rook': return dx === 0 || dy === 0;
+    case 'Bishop': return adx === ady;
+    case 'Knight': return (adx === 1 && ady === 2) || (adx === 2 && ady === 1);
+    case 'Pawn': return adx === 0 && ady === 1; // 단순화된 폰 이동
     default: return false;
   }
-};
+}
 
-export const getStepDirections = (type) => {
-  const straight = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }];
-  const diagonal = [{ dx: 1, dy: 1 }, { dx: 1, dy: -1 }, { dx: -1, dy: 1 }, { dx: -1, dy: -1 }];
-  if (type === 'Rook') return straight;
-  if (type === 'Bishop') return diagonal;
-  if (type === 'Queen') return [...straight, ...diagonal];
-  return [];
-};
-
-export const isPathBlocked = (x, y, tx, ty, type, enemies, enemyKing) => {
+/**
+ * 경로상에 장애물이 있는지 확인 (Knight 제외)
+ */
+export function isPathBlocked(x1, y1, x2, y2, type, blockers) {
   if (type === 'Knight') return false;
-  const dx = tx - x, dy = ty - y;
-  const sx = dx === 0 ? 0 : dx / Math.abs(dx), sy = dy === 0 ? 0 : dy / Math.abs(dy);
-  let cx = x + sx, cy = y + sy;
-  while (cx !== tx || cy !== ty) {
-    if (enemies.some(e => e.x === cx && e.y === cy) || (enemyKing?.x === cx && enemyKing?.y === cy)) return true;
-    cx += sx; cy += sy;
+
+  const dx = Math.sign(x2 - x1);
+  const dy = Math.sign(y2 - y1);
+  let cx = x1 + dx;
+  let cy = y1 + dy;
+
+  while (cx !== x2 || cy !== y2) {
+    if (blockers.some(b => b.x === cx && b.y === cy)) return true;
+    cx += dx;
+    cy += dy;
   }
   return false;
-};
+}
 
-// ★ 공통 공격 범위 계산기 (Set 반환으로 속도 최적화)
-export const getEnemyAttackSquares = (enemies, playerPos, enemyKing) => {
+/**
+ * 적 기물들의 공격 범위 계산 (중립 기물을 장애물로 반영)
+ */
+export function getEnemyAttackSquares(enemies, playerPos, enemyKings, boardSize, neutrals = []) {
   const attackSquares = new Set();
+  
+  // 모든 장애물: 적, 적 왕, 중립 기물을 포함 (서로의 시야를 가림)
+  const allBlockers = [...enemies, ...enemyKings, ...neutrals];
+
   enemies.forEach(enemy => {
-    const { x, y, type } = enemy;
-    if (type === 'Knight') {
-      [{dx:1,dy:2},{dx:2,dy:1},{dx:-1,dy:2},{dx:-2,dy:1},{dx:1,dy:-2},{dx:2,dy:-1},{dx:-1,dy:-2},{dx:-2,dy:-1}].forEach(m => {
-        const nx = x + m.dx, ny = y + m.dy;
-        if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) attackSquares.add(`${nx},${ny}`);
-      });
-    } else {
-      getStepDirections(type).forEach(d => {
-        for (let i = 1; i < 8; i++) {
-          const nx = x + d.dx * i, ny = y + d.dy * i;
-          if (nx < 0 || nx >= 8 || ny < 0 || ny >= 8) break;
-          attackSquares.add(`${nx},${ny}`);
-          // 장애물에 부딪히면 멈춤 (플레이어 포함)
-          const isHit = (playerPos.x === nx && playerPos.y === ny) || 
-                        enemies.some(e => e !== enemy && e.x === nx && e.y === ny) ||
-                        (enemyKing?.x === nx && enemyKing?.y === ny);
-          if (isHit) break;
+    // 보드의 모든 칸을 검사하여 해당 적이 공격 가능한지 확인
+    for (let y = 0; y < boardSize.h; y++) {
+      for (let x = 0; x < boardSize.w; x++) {
+        if (x === enemy.x && y === enemy.y) continue;
+
+        const dx = x - enemy.x;
+        const dy = y - enemy.y;
+
+        if (checkBaseMove(enemy.type, dx, dy)) {
+          // ★ 여기서 allBlockers를 사용하여 공격 경로가 막혔는지 체크 ★
+          if (!isPathBlocked(enemy.x, enemy.y, x, y, enemy.type, allBlockers)) {
+            attackSquares.add(`${x},${y}`);
+          }
         }
-      });
+      }
     }
   });
+
   return attackSquares;
-};
+}

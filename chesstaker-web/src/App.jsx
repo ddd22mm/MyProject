@@ -96,6 +96,7 @@ function App() {
               playerType={state.playerType}
               enemies={state.enemies}
               enemyKings={state.enemyKings} 
+              neutrals={state.neutrals}
               canMove={actions.canMove}
               movePlayer={handleMove}
             />

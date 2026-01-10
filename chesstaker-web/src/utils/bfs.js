@@ -1,54 +1,49 @@
-// src/utils/bfs.js
-import { checkBaseMove, isPathBlocked, getEnemyAttackSquares } from './chessLogic';
+/**
+ * 최단 거리(최소 턴) 계산
+ * @param {Object} start - 시작 좌표 {x, y}
+ * @param {Object} target - 목표 좌표 {x, y}
+ * @param {Array} enemies - 적 목록 (장애물)
+ * @param {number} searchLimit - 최대 탐색 깊이
+ * @param {Object} boardSize - 보드 크기 {w, h}
+ * @param {Array} neutrals - 중립 기물 목록 (장애물)
+ */
+export function findMinTurns(start, target, enemies, searchLimit, boardSize, neutrals = []) {
+  if (!start || !target) return Infinity;
 
-export const findMinTurns = (startPos, enemyKing, initialEnemies, maxTurn) => {
-  let queue = [{ x: startPos.x, y: startPos.y, enemies: initialEnemies, inv: [], turns: 0 }];
-  let visited = new Set();
+  const queue = [{ x: start.x, y: start.y, dist: 0 }];
+  const visited = new Set([`${start.x},${start.y}`]);
+  
+  // BFS에서 이동 경로를 방해하는 모든 요소 (중립 기물 포함)
+  const allBlockers = [...enemies, ...neutrals];
 
   while (queue.length > 0) {
-    let { x, y, enemies, inv, turns } = queue.shift();
-    
-    if (x === enemyKing.x && y === enemyKing.y) return turns;
-    if (turns >= maxTurn) continue;
+    const { x, y, dist } = queue.shift();
 
-    // 방문 체크 시 인벤토리와 적의 위치/타입을 정확히 기록
-    const enemyKey = enemies.map(e => `${e.x}${e.y}${e.type}`).sort().join('|');
-    const stateKey = `${x},${y},${inv.sort().join('')},${enemyKey}`;
-    if (visited.has(stateKey)) continue;
-    visited.add(stateKey);
+    // 목표 도달 시 거리 반환
+    if (x === target.x && y === target.y) return dist;
+    if (dist >= searchLimit) continue;
 
-    // 현재 위치 기준 적의 공격 범위
-    const dangerZone = getEnemyAttackSquares(enemies, { x, y }, enemyKing);
+    // 킹의 이동 범위 (8방향)
+    const directions = [
+      { dx: 1, dy: 1 }, { dx: 1, dy: -1 }, { dx: -1, dy: 1 }, { dx: -1, dy: -1 },
+      { dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }
+    ];
 
-    // 옵션: 기본 킹 이동 + 인벤토리 기물들
-    const moveOptions = [{ type: 'King', idx: -1 }, ...inv.map((t, i) => ({ type: t, idx: i }))];
+    for (const { dx, dy } of directions) {
+      const nx = x + dx;
+      const ny = y + dy;
 
-    for (const opt of moveOptions) {
-      for (let ty = 0; ty < 8; ty++) {
-        for (let tx = 0; tx < 8; tx++) {
-          if (tx === x && ty === y) continue;
-          if (!checkBaseMove(opt.type, tx - x, ty - y)) continue;
-          if (isPathBlocked(x, y, tx, ty, opt.type, enemies, enemyKing)) continue;
-
-          const targetEnemyIdx = enemies.findIndex(e => e.x === tx && e.y === ty);
-          const isCapturingKing = tx === enemyKing.x && ty === enemyKing.y;
-
-          // 규칙: 적이나 킹을 포획하는 것이 아닌데 위험 지역이면 이동 불가
-          if (!isCapturingKing && targetEnemyIdx === -1 && dangerZone.has(`${tx},${ty}`)) continue;
-
-          let nextEnemies = [...enemies];
-          let nextInv = [...inv];
-          if (opt.idx !== -1) nextInv.splice(opt.idx, 1);
-
-          if (targetEnemyIdx !== -1) {
-            if (nextInv.length < 3) nextInv.push(nextEnemies[targetEnemyIdx].type);
-            nextEnemies.splice(targetEnemyIdx, 1);
-          }
-
-          queue.push({ x: tx, y: ty, enemies: nextEnemies, inv: nextInv, turns: turns + 1 });
+      if (nx >= 0 && nx < boardSize.w && ny >= 0 && ny < boardSize.h && !visited.has(`${nx},${ny}`)) {
+        // ★ 중립 기물이나 적이 있는 칸은 '벽'이므로 지나갈 수 없음 ★
+        const isBlocked = allBlockers.some(b => b.x === nx && b.y === ny);
+        
+        if (!isBlocked) {
+          visited.add(`${nx},${ny}`);
+          queue.push({ x: nx, y: ny, dist: dist + 1 });
         }
       }
     }
   }
+
   return Infinity;
-};
+}
